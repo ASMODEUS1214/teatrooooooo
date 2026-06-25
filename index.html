@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>teatro 31 de octubre</title>
+
+    <!-- Fuente gótica (Google Fonts) -->
+    <link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:ital,wght@0,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+            --bg1:#0f1724; /* elegante azul oscuro */
+            --bg2:#2b1b2f; /* vino */
+            --accent:#c9a66b; /* dorado */
+            --card:#0b1116cc;
+        }
+        html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+        body{
+            background: radial-gradient(circle at 10% 10%, rgba(201,166,107,0.08), transparent 10%),
+                                    linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 60%);
+            color:#eee;
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+            padding:24px;
+        }
+
+        header{
+            text-align:center;
+            margin-bottom:20px;
+        }
+        h1{
+            font-family: 'UnifrakturCook', serif;
+            font-size:4rem;
+            color:var(--accent);
+            text-shadow: 0 4px 18px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.03);
+            margin:8px 0;
+            letter-spacing:1px;
+        }
+
+        /* Slideshow estilo "página que pasa" */
+        .book-slider{
+            width:100%;
+            max-width:980px;
+            height:360px;
+            margin:0 auto 28px;
+            perspective:1600px;
+            position:relative;
+        }
+        .pages{
+            width:100%;
+            height:100%;
+            position:absolute;
+            top:0;left:0;
+        }
+        .page{
+            width:100%;
+            height:100%;
+            position:absolute;
+            top:0;left:0;
+            background-size:cover;
+            background-position:center;
+            transform-origin:left center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.7), inset 0 0 30px rgba(0,0,0,0.3);
+            border-radius:6px;
+            overflow:hidden;
+            backface-visibility:hidden;
+            animation:flip 12s ease-in-out infinite;
+        }
+        .page:nth-child(1){ animation-delay:0s; }
+        .page:nth-child(2){ animation-delay:4s; }
+        .page:nth-child(3){ animation-delay:8s; }
+
+        @keyframes flip{
+            0%{ transform:rotateY(0deg) translateZ(0); opacity:1;}
+            20%{ transform:rotateY(-90deg) translateZ(-40px); opacity:0.2;}
+            25%{ transform:rotateY(-180deg) translateZ(-60px); opacity:0; }
+            26%{ transform:rotateY(180deg) translateZ(-60px); opacity:0; }
+            45%{ transform:rotateY(90deg) translateZ(-40px); opacity:0.2;}
+            50%{ transform:rotateY(0deg) translateZ(0); opacity:1;}
+            100%{ transform:rotateY(0deg) translateZ(0); opacity:1;}
+        }
+
+        /* Main layout: imagen fachada + historia */
+        .main-row{
+            display:flex;
+            flex-wrap:wrap;
+            gap:18px;
+            align-items:flex-start;
+            justify-content:center;
+            max-width:1100px;
+            margin:0 auto 30px;
+        }
+        .facade{
+            flex:1 1 420px;
+            min-width:320px;
+            background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.12));
+            border-radius:10px;
+            overflow:hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .facade img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+        .history{
+            flex:1 1 420px;
+            min-width:300px;
+            background:var(--card);
+            border-radius:10px;
+            padding:18px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .history h2{ margin:0 0 10px;color:var(--accent); }
+        .history p{
+            line-height:1.6;
+            color:#e6e6e6;
+            max-height:420px;
+            overflow:auto;
+            padding-right:8px;
+        }
+        .controls{ margin-top:12px; display:flex; gap:12px; align-items:center; }
+
+        button.primary{
+            background:linear-gradient(180deg,var(--accent), #b18849);
+            border:0;padding:10px 14px;border-radius:8px;color:#111;font-weight:700;cursor:pointer;
+            box-shadow:0 4px 16px rgba(0,0,0,0.5);
+        }
+
+        /* Modales */
+        .modal-backdrop{
+            position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+            background:linear-gradient(180deg, rgba(2,6,23,0.6), rgba(0,0,0,0.8));
+            z-index:80;padding:20px;
+        }
+        .modal{
+            width:100%;max-width:980px;background:#081018;border-radius:10px;padding:14px;position:relative;
+            box-shadow:0 20px 60px rgba(0,0,0,0.8);
+        }
+        .modal .close{
+            position:absolute;left:12px;top:8px;background:transparent;color:#fff;
+            border:0;font-size:20px;cursor:pointer;
+        }
+        .modal .modal-body{ display:flex;gap:12px;flex-wrap:wrap;}
+        .modal .embed{
+            flex: 1 1 520px; min-height:420px; background:#000;border-radius:8px;overflow:hidden;
+        }
+        .modal .meta{
+            flex: 0 0 320px; color:#ddd;padding:10px;background:rgba(255,255,255,0.02);border-radius:8px;
+        }
+        .meta h3{color:var(--accent);margin:6px 0;}
+        .meta p{font-size:14px;line-height:1.5;}
+
+        /* small components */
+        .map-card{ margin-top:22px; border-radius:8px; overflow:hidden; height:300px; }
+        iframe{ border:0; width:100%; height:100%; display:block; }
+
+        /* video row */
+        .videos{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:1100px;margin:18px auto;}
+        .video-card{flex:1 1 480px;min-width:300px;background:var(--card);padding:8px;border-radius:8px;}
+        .video-card .title{font-weight:700;color:var(--accent);margin:4px 0 8px;}
+
+        /* responsive */
+        @media(max-width:860px){
+            h1{font-size:2.4rem;}
+            .modal .meta{flex-basis:100%;}
+            .modal .embed{flex-basis:100%;min-height:360px;}
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>teatro 31 de octubre</h1>
+        <p style="opacity:0.8;margin-top:6px;">Un recorrido visual e interactivo. Reemplace imágenes y modelos por los reales según corresponda.</p>
+    </header>
+
+    <!-- Slideshow estilo cambio de página. Reemplace los URLs por imágenes del Teatro 31 de Octubre -->
+    <section class="book-slider" aria-label="Galería animada">
+        <div class="pages">
+            <div class="page" style="background-image:url('imagenes/frentte1.jpg');"></div>
+            <div class="page" style="background-image:url('imagenes/frente2.jpg');"></div>
+            <div class="page" style="background-image:url('imagenes/');"></div>
+            <div class="page" style="background-image:url('imagenes/frentte1.jpg');"></div>
+            <div class="page" style="background-image:url('imagenes/atras.jpg');"></div>
+        </div>
+    </section>
+
+    <!-- Fachada estática + historia -->
+    <main class="main-row">
+        <div class="facade">
+            <!-- Reemplace src por la imagen estática de la fachada -->
+            <img src="imagenes/frentte1.jpg" alt="Fachada del Teatro 31 de octubre">
+        </div>
+
+        <aside class="history" aria-labelledby="historia-title">
+            <h2 id="historia-title">Historia del teatro 31 de octubre</h2>
+            <p id="historia-text">
+                <!-- Texto de la historia: reemplace o edite este contenido -->
+                El Teatro 31 de Octubre en Llallagua,  la mole levantada en base a rocas talladas durante el Siglo XX, hoy parece quedar como un monumento al olvido: La fachada requiere limpieza y arreglos. El ingreso lateral está descuidado, la puerta central luce arruinada por el tiempo. En su interior, casi todas las butacas se destruyeron, las cortinas de las puertas se ven en mal estado, el baño higiénico tiene  lavamanos sin servicio y sin agua, con los inodoros sucios. Las cortinas del escenario se corren a fuerza de mano bruta y el mismo escenario también está descuidado. Así quedó el testigo de las glorias del cine y del teatro minero.
+
+Edwin Condori, jefe de la unidad de Recaudaciones del Gobierno Municipal de Llallagua, afirmó que el edificio está en “el olvido”, alquilado sólo tres veces en lo que va de este año. Usarlo en el día cuesta 300 bolivianos, pero arrendarlo en la noche cuesta 350 bolivianos por el empleo intenso de energía eléctrica.
+
+Aseguró que los ingresos son mínimos e imposibilitan una remodelación, sin embargo, dijo que la unidad de cultura prepara un proyecto para conseguir financiamiento y lograr su reparación futura.
+
+Este y otros edificios fueron transferidos a la alcaldía de Llallagua en los años ‘90 del siglo pasado a título honorífico, es decir a cambio de un monto menor de su precio real. Comibol a través del Ministerio de Hacienda, vendió estos bienes, esos que costaron pulmones y esfuerzo casi sobrehumano de miles de personas que vivieron en la población civil y dejaron sus vidas en la mina de Siglo XX. Cada año se descontaba un monto de dinero como débito automático.
+            </p>
+
+            <div class="controls">
+                <button class="primary" id="open-3d">Ver modelo 3D</button>
+                <small style="opacity:0.8;">Ubicación interactiva y multimedia abajo.</small>
+            </div>
+        </aside>
+
+        <!-- Mapa -->
+
+        <div style="width:100%;max-width:1100px;margin:18px auto 0;">
+            <div class="map-card">
+                <!-- Se intentará embeber el mapa. Si no funciona, el usuario puede abrir el enlace provisto -->
+                <iframe
+                src="https://www.google.com/maps?q=Teatro%2031%20de%20octubre&output=embed"
+                referrerpolicy="no-referrer-when-downgrade"
+                style="border:0;height:100%;min-height:300px;"
+                    src="https://maps.app.goo.gl/Zua4kJwSHhriqkaX8"
+                    allowfullscreen
+                    loading="lazy"
+                    title="Mapa Teatro 31 de octubre"></iframe>
+            </div>
+        </div>
+    </main>
+
+    <!-- Videos -->
+    <section class="videos" aria-label="Videos sobre el teatro">
+        <div class="video-card">
+            <!-- iframe de Facebook puede requerir permisos; si no funciona use el enlace directo -->
+            
+
+        v<div class="video-card" style="flex:1 1 100px;min-width:100px;max-width:320px;"></div>
+            <div class="title">Video 1 - TikTok</div>
+            <!-- TikTok embed: si no carga, usa enlace -->
+            <iframe src="https://www.tiktok.com/embed/7568539447873031435" height="100" allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+            <div style="margin-top:300px;"><a href="https://www.tiktok.com/@yosoygabrielmorales/video/7568539447873031435" target="_blank" style="color:var(--accent)">Abrir en TikTok</a></div>
+        </div>
+    </section>
+
+    <!-- Audio de fondo: reemplace src por su archivo mp3 local o URL -->
+    <script>
+        const bgAudio = document.getElementById('bg-audio');
+        
+        // Auto-play audio on page load
+        window.addEventListener('load', () => {
+            bgAudio.play().catch(() => {/* autoplay blocked */});
+        });
+        
+        // Pause audio when any video plays
+        document.querySelectorAll('iframe').forEach(iframe => {
+            iframe.addEventListener('play', () => {
+                bgAudio.pause();
+            }, true);
+        });
+    </script>
+    <audio id="bg-audio" src="audio/sangre de condor.mpeg" loop controls style="position:fixed;right:18px;bottom:18px;background:rgba(0,0,0,0.6);padding:6px;border-radius:8px;color:#fff;">
+       
+        Su navegador no soporta audio.
+
+    </audio>
+
+    <!-- Modal principal: modelo 3D -->
+    <div id="modal-3d" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal" role="document">
+            <button class="close" title="Cerrar" aria-label="Cerrar" id="close-3d">✕</button>
+            <div class="modal-body">
+                <div class="embed" id="embed-3d">
+                    <!-- Aquí se cargará el iframe del modelo 3D (autodesk a360 link) -->
+                    <iframe id="iframe-3d" src="" allowfullscreen allow="xr-spatial-tracking" loading="lazy" title="Modelo 3D Teatro"></iframe>
+                </div>
+
+                <div class="meta">
+                    <h3>Detalles</h3>
+                    <p><strong>Ubicación:</strong> Siglo XX (Ver mapa)</p>
+                    <p><strong>Altura sobre el nivel del mar:2121 m s. n. m..</strong> <!-- Placeholder --><span id="altitude">--</span></p>
+                    <p><strong>Tamaño del terreno: 760 mm a 1150 o más.</strong> <!-- Placeholder --><span id="site-size">--</span></p>
+
+                    <div style="margin-top:12px;display:flex;gap:8px;">
+                        <button class="primary" id="btn-interior">Interior</button>
+                        <button class="primary" id="btn-fundador">Fundador / Creador</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal fundador (anidado) -->
+    <div id="modal-fd" class="modal-backdrop" role="dialog" aria-hidden="true">
+        <div class="modal" role="document">
+            <button class="close" title="Cerrar" aria-label="Cerrar" id="close-fd">✕</button>
+            <div class="modal-body">
+                <div class="embed" id="embed-fd">
+                    <!-- Iframe del segundo modelo 3D (Simón Patiño) -->
+                    <iframe id="iframe-fd" src="" allowfullscreen allow="xr-spatial-tracking" loading="lazy" title="Modelo 3D Fundador"></iframe>
+                </div>
+                <div class="meta">
+                    <h3>Simón y Patiño</h3>
+                    <p><strong>Quién era: Magnate boliviano de la minería del estaño, apodado el «Barón del Estaño»</strong> <!-- Rellenar con datos verificados --></p>
+                    <p><strong>Nacimiento y fallece : 1860-1947</strong> <!-- Rellenar --></p>
+                    <p><strong>Por qué se le relaciona con el teatro: Patiño, construyó importantes obras de infraestructura en sus complejos mineros, como el ferrocarril y centros para los trabajadores, por lo que es probable que el teatro haya sido parte de la expansión de la empresa para la comunidad. </strong> <!-- Rellenar con investigación y fuentes --></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Short helpers para modales y carga de iframes cuando se abren
+        const open3d = document.getElementById('open-3d');
+        const modal3d = document.getElementById('modal-3d');
+        const close3d = document.getElementById('close-3d');
+        const iframe3d = document.getElementById('iframe-3d');
+
+        const modalFd = document.getElementById('modal-fd');
+        const closeFd = document.getElementById('close-fd');
+        const iframeFd = document.getElementById('iframe-fd');
+        const btnFundador = document.getElementById('btn-fundador');
+        const btnInterior = document.getElementById('btn-interior');
+
+        // Links proporcionados por el usuario (se usan en los iframes).
+        const link3D = 'https://a360.co/44grdoW'; // Modelo principal
+        const linkFundador = 'https://a360.co/3M9H7LF'; // Modelo fundador
+
+        function showModal(modal){
+            modal.style.display = 'flex';
+            modal.setAttribute('aria-hidden','false');
+            document.body.style.overflow = 'hidden';
+        }
+        function hideModal(modal){
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden','true');
+            document.body.style.overflow = '';
+        }
+
+        open3d.addEventListener('click', ()=>{
+            // cargar iframe cuando se abre para evitar pre-carga
+            iframe3d.src = link3D;
+            // se pueden enriquecer los detalles con fetch a APIs externas; por ahora son placeholders
+            showModal(modal3d);
+        });
+        close3d.addEventListener('click', ()=>{
+            iframe3d.src = '';
+            hideModal(modal3d);
+        });
+
+        btnFundador.addEventListener('click', ()=>{
+            iframeFd.src = linkFundador;
+            showModal(modalFd);
+        });
+        closeFd.addEventListener('click', ()=>{
+            iframeFd.src = '';
+            hideModal(modalFd);
+        });
+
+        // Botón "Interior" queda listo pero sin acción según indicación (no llama a nada aún)
+        btnInterior.addEventListener('click', ()=>{
+            // Intencionalmente sin implementación.
+
+            alert('Botón "Interior" configurado. Aún no está enlazado a una nueva clase o ruta.');
+        });
+
+        // Cerrar los modales al pulsar fuera de la caja modal
+        document.querySelectorAll('.modal-backdrop').forEach(back => {
+            back.addEventListener('click', (e)=>{
+                if(e.target === back){
+                    // cerrar y limpiar iframes
+                    const iframe = back.querySelector('iframe');
+                    if(iframe) iframe.src = '';
+                    hideModal(back);
+                }
+            });
+        });
+
+        // Autoplay del audio: algunos navegadores bloquean autoplay sin interacción.
+        // Intentamos reproducir si el usuario ya interactuó.
+        document.addEventListener('click', function initAudio(){
+            const a = document.getElementById('bg-audio');
+            if(a && a.paused){
+                a.play().catch(()=>{/* autoplay bloqueado */});
+            }
+            // remover listener una vez intentado
+            document.removeEventListener('click', initAudio);
+        });
+
+    </script>
+</body>
+</html>

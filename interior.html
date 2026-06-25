@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador 3D Interior</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 100%;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+            background: #000;
+            overflow: hidden;
+        }
+        
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .home-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(100, 150, 255, 0.9);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(100, 150, 255, 0.4);
+        }
+        
+        .home-button:hover {
+            background: rgba(100, 150, 255, 1);
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(100, 150, 255, 0.6);
+        }
+        
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            border-left: 4px solid #6496ff;
+            max-width: 250px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .controls-info h3 {
+            margin-bottom: 10px;
+            color: #6496ff;
+            font-size: 14px;
+        }
+        
+        .controls-info p {
+            line-height: 1.6;
+            margin: 3px 0;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(100, 150, 255, 0.3);
+            border-top: 4px solid #6496ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        <p>Cargando modelo 3D...</p>
+    </div>
+    
+    <button class="home-button" title="Ir a página principal" onclick="goHome()">🏠</button>
+    
+    <div class="controls-info">
+        <h3>Controles:</h3>
+        <p><strong>W</strong> - Adelante</p>
+        <p><strong>S</strong> - Atrás</p>
+        <p><strong>A</strong> - Izquierda</p>
+        <p><strong>D</strong> - Derecha</p>
+        <p><strong>Ratón</strong> - Mirar alrededor</p>
+    </div>
+
+    <script>
+        // Función para ir a la página principal
+        function goHome() {
+            window.location.href = 'index1.html';
+        }
+
+        // Escena Three.js
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a1a);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // Posición inicial de cámara (interior trasero)
+        camera.position.set(0, 1.6, 3);
+        camera.lookAt(0, 1.6, 0);
+
+        // Iluminación
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 5);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.left = -10;
+        directionalLight.shadow.camera.right = 10;
+        directionalLight.shadow.camera.top = 10;
+        directionalLight.shadow.camera.bottom = -10;
+        scene.add(directionalLight);
+
+        // Controles de movimiento
+        const keys = {};
+        const moveSpeed = 0.1;
+        const velocity = new THREE.Vector3();
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Controles de ratón
+        let mouseX = 0;
+        let mouseY = 0;
+        let isLocked = false;
+
+        document.addEventListener('click', () => {
+            renderer.domElement.requestPointerLock = renderer.domElement.requestPointerLock || renderer.domElement.mozRequestPointerLock;
+            renderer.domElement.requestPointerLock();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement === renderer.domElement) {
+                mouseX += e.movementX * 0.001;
+                mouseY += e.movementY * 0.001;
+                mouseY = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, mouseY));
+            }
+        });
+
+        // Cargar modelo GLB usando GLTFLoader
+        const loader = new THREE.GLTFLoader();
+        loader.load('https://a360.co/4rhBdZ9', (gltf) => {
+            const model = gltf.scene;
+            model.scale.set(1, 1, 1);
+            model.position.set(0, 0, 0);
+            
+            // Configurar sombras para el modelo
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+            
+            scene.add(model);
+            document.getElementById('loading').style.display = 'none';
+        }, undefined, (error) => {
+            console.error('Error cargando modelo:', error);
+            document.getElementById('loading').innerHTML = '<p>Error al cargar el modelo. Intenta más tarde.</p>';
+        });
+
+        // Función para actualizar posición de cámara
+        function updateCameraMovement() {
+            const forward = new THREE.Vector3(Math.sin(mouseX), 0, Math.cos(mouseX));
+            const right = new THREE.Vector3(Math.cos(mouseX), 0, -Math.sin(mouseX));
+
+            velocity.set(0, 0, 0);
+
+            if (keys['w']) velocity.add(forward.multiplyScalar(moveSpeed));
+            if (keys['s']) velocity.add(forward.multiplyScalar(-moveSpeed));
+            if (keys['d']) velocity.add(right.multiplyScalar(moveSpeed));
+            if (keys['a']) velocity.add(right.multiplyScalar(-moveSpeed));
+
+            camera.position.add(velocity);
+
+            // Actualizar dirección de vista
+            const direction = new THREE.Vector3(
+                Math.sin(mouseX) * Math.cos(mouseY),
+                Math.sin(mouseY),
+                Math.cos(mouseX) * Math.cos(mouseY)
+            );
+            camera.lookAt(camera.position.clone().add(direction));
+        }
+
+        // Loop de animación
+        function animate() {
+            requestAnimationFrame(animate);
+            updateCameraMovement();
+            renderer.render(scene, camera);
+        }
+
+        // Manejar redimensionamiento de ventana
+        window.addEventListener('resize', () => {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        animate();
+
+        // Cargar GLTFLoader dinámicamente
+        const gltfScript = document.createElement('script');
+        gltfScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/loaders/GLTFLoader.min.js';
+        document.head.appendChild(gltfScript);
+    </script>
+</body>
+</html>

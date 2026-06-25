@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Réplicas Escenario - Three.js</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:#111;color:#eee}
+    .wrap{display:flex;gap:12px;height:100vh;padding:12px;box-sizing:border-box}
+    .canvas-wrap{flex:1;position:relative;border-radius:8px;overflow:hidden;background:#000}
+    canvas{display:block;width:100%;height:100%}
+    .reference{width:420px;flex:0 0 420px;background:#0b0b0b;padding:8px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+    .reference img{width:100%;height:auto;border-radius:6px;display:block}
+    .legend{font-size:13px;color:#ddd;margin-top:8px}
+    .controls{position:absolute;left:12px;top:12px;z-index:3;background:rgba(0,0,0,0.4);padding:8px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="canvas-wrap">
+      <div class="controls">Arrastra para girar • Rueda para acercar • Click en imagen de referencia para ver</div>
+      <canvas id="three-canvas"></canvas>
+    </div>
+
+    <div class="reference">
+      <h3 style="margin:6px 0 8px 0;color:#f2a600">Referencia: ecenario.jpg</h3>
+      <img id="refImg" src="imagenes/ecenario.jpg" alt="ecenario.jpg">
+      <div class="legend">A la derecha se muestra la imagen de referencia; a la izquierda la réplica 3D procedural.</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.152.2/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.152.2/examples/jsm/controls/OrbitControls.js';
+
+    const canvas = document.getElementById('three-canvas');
+    const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth * 0.75, window.innerHeight, false);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0a);
+
+    const camera = new THREE.PerspectiveCamera(50, (window.innerWidth * 0.75) / window.innerHeight, 0.1, 200);
+    // Position the camera to match typical frontal photo of a small stage
+    camera.position.set(0, 2.6, 7.5);
+    camera.lookAt(new THREE.Vector3(0,1.2,0));
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0,1.2,0);
+    controls.enablePan = false;
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.minDistance = 4;
+    controls.maxDistance = 20;
+    controls.update();
+
+    // Lights
+    const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambient);
+    const spot1 = new THREE.SpotLight(0xfff5d8, 1.4, 40, Math.PI/6, 0.25, 1);
+    spot1.position.set(-2, 8, 6); spot1.target.position.set(0,1.0,0); scene.add(spot1); scene.add(spot1.target);
+    const spot2 = new THREE.SpotLight(0xfff5d8, 1.4, 40, Math.PI/6, 0.25, 1);
+    spot2.position.set(2, 8, 6); spot2.target.position.set(0,1.0,0); scene.add(spot2); scene.add(spot2.target);
+
+    // Procedural textures
+    function woodTex(){ const c=document.createElement('canvas'); c.width=512; c.height=512; const ctx=c.getContext('2d'); ctx.fillStyle='#6b3f24'; ctx.fillRect(0,0,512,512); for(let i=0;i<60;i++){ ctx.fillStyle='rgba(0,0,0,0.06)'; ctx.fillRect(i*9,0,4,512);} return new THREE.CanvasTexture(c); }
+    function curtainTex(){ const c=document.createElement('canvas'); c.width=512; c.height=512; const ctx=c.getContext('2d'); ctx.fillStyle='#9b1111'; ctx.fillRect(0,0,512,512); ctx.fillStyle='rgba(0,0,0,0.08)'; for(let i=0;i<8;i++){ ctx.beginPath(); ctx.moveTo(0,i*64+24); ctx.quadraticCurveTo(128,i*64-32,256,i*64+24); ctx.quadraticCurveTo(384,i*64+64,512,i*64+24); ctx.fill(); } return new THREE.CanvasTexture(c); }
+    function carpetTex(){ const c=document.createElement('canvas'); c.width=256; c.height=256; const ctx=c.getContext('2d'); ctx.fillStyle='#3b0a0a'; ctx.fillRect(0,0,256,256); ctx.fillStyle='rgba(255,255,255,0.02)'; for(let y=0;y<16;y++){ for(let x=0;x<16;x++){ if(Math.random()>0.94) ctx.fillRect(x*16,y*16,4,4); } } return new THREE.CanvasTexture(c); }
+
+    const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(1,1);
+    const curtainMap = curtainTex(); curtainMap.wrapS = curtainMap.wrapT = THREE.RepeatWrapping; curtainMap.repeat.set(1,1);
+    const carpet = carpetTex(); carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(6,6);
+
+    // Stage (light gray)
+    const stageW = 10; const stageD = 4; const stageH = 0.4;
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(stageW, stageH, stageD), new THREE.MeshStandardMaterial({color:0xd6d6d6}));
+    stage.position.set(0, stageH/2, 0);
+    scene.add(stage);
+
+    // Floor in front of stage (carpet)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshStandardMaterial({map:carpet, color:0x441111}));
+    floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, 2.5);
+    scene.add(floor);
+
+    // Walls
+    const wallMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9});
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1,5,20), wallMat); leftWall.position.set(-7.5,2.5,2); scene.add(leftWall);
+    const rightWall = leftWall.clone(); rightWall.position.x = 7.5; scene.add(rightWall);
+    // Wood lower panels
+    const woodMat = new THREE.MeshStandardMaterial({map:wood});
+    const leftWood = new THREE.Mesh(new THREE.BoxGeometry(1.05,1.2,20), woodMat); leftWood.position.set(-7.525,0.6,2); scene.add(leftWood);
+    const rightWood = leftWood.clone(); rightWood.position.x = 7.525; scene.add(rightWood);
+
+    // Proscenium arch (simple box pillars + beam)
+    const archMat = new THREE.MeshStandardMaterial({color:0x241814});
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 0.6), archMat);
+    leftPillar.position.set(-(stageW/2 - 0.6), 1.6, -stageD/2 - 0.15);
+    scene.add(leftPillar);
+    const rightPillar = leftPillar.clone(); rightPillar.position.x = (stageW/2 - 0.6); scene.add(rightPillar);
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(stageW - 1.4, 0.5, 0.6), archMat);
+    topBeam.position.set(0, 3.05, -stageD/2 - 0.15); scene.add(topBeam);
+
+    // Curtain: create a plane and animate vertices
+    const curtainGeo = new THREE.PlaneGeometry(stageW - 0.6, 4, 32, 8);
+    const curtainMat = new THREE.MeshStandardMaterial({map:curtainMap, color:0x9b1111, side:THREE.DoubleSide});
+    const curtain = new THREE.Mesh(curtainGeo, curtainMat);
+    curtain.position.set(0,2.0, -stageD/2 - 0.1);
+    scene.add(curtain);
+
+    // Backdrop (black) behind curtain
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(stageW, 4), new THREE.MeshStandardMaterial({color:0x050505}));
+    backdrop.position.set(0,2.0,-stageD/2 - 0.3); scene.add(backdrop);
+
+    // Butacas (rows)
+    const seatMat = new THREE.MeshStandardMaterial({color:0x111111});
+    const rows = 8; const cols = 10; const seatW=0.8, seatD=0.8, seatH=0.7; const spacingX=1.0, spacingZ=0.9;
+    const startX = -((cols-1)*spacingX)/2; const startZ = 3.5;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const s = new THREE.Mesh(new THREE.BoxGeometry(seatW, seatH, seatD), seatMat);
+        const x = startX + c*spacingX; const z = startZ + r*spacingZ;
+        s.position.set(x, seatH/2, z);
+        scene.add(s);
+      }
+    }
+
+    // Simple rails/stage edge
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(stageW, 0.12, 0.2), new THREE.MeshStandardMaterial({color:0x222222}));
+    edge.position.set(0, stageH + 0.06, stageD/2 + 0.1); scene.add(edge);
+
+    // Subtle ambient fog to match photo lighting
+    scene.fog = new THREE.FogExp2(0x060606, 0.02);
+
+    // Resize handling
+    function resize(){ const w = canvas.clientWidth; const h = canvas.clientHeight; renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+    window.addEventListener('resize', resize); resize();
+
+    // Curtain animation: wave along X using vertex displacement (stronger folds)
+    const basePositions = Float32Array.from(curtainGeo.attributes.position.array);
+    const clock = new THREE.Clock();
+    function animate(){
+      const t = clock.getElapsedTime();
+      const pos = curtainGeo.attributes.position.array;
+      for(let i=0;i<pos.length;i+=3){
+        const vx = basePositions[i]; const vy = basePositions[i+1]; const vz = basePositions[i+2];
+        // increased amplitude toward bottom for more visible folds
+        const amp = 0.18 * (1 - (vy/4.0));
+        const offset = Math.sin((vx*2.2) + t*2.6) * amp;
+        pos[i+2] = vz + offset;
+      }
+      curtainGeo.attributes.position.needsUpdate = true;
+      curtainGeo.computeVertexNormals();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Clicking reference image toggles highlight
+    const ref = document.getElementById('refImg'); ref.addEventListener('click', ()=>{ ref.style.border = ref.style.border ? '' : '3px solid #f2a600'; });
+  </script>
+</body>
+</html>

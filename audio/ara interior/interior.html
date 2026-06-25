@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Teatro 31 de Octubre — Three.js</title>
+    <style>
+        html,body { height:100%; margin:0; background:#050505; font-family:sans-serif; color:#fff; }
+        #canvas-container { position:fixed; inset:0; }
+        .ui {
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            background: rgba(0,0,0,0.5);
+            padding: 8px;
+            border-radius: 6px;
+            display: flex;
+            gap:8px;
+            align-items:center;
+            backdrop-filter: blur(4px);
+        }
+        .ui button, .ui input { font-size:13px; }
+        .label { font-size:12px; opacity:0.9; margin-right:6px; }
+        #credits { position: absolute; right:12px; bottom:12px; font-size:12px; opacity:0.7; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="ui">
+        <button id="resetBtn">Reset cámara</button>
+        <button id="toggleLightsBtn">Toggle luces</button>
+        <span class="label">Vel. cortina</span>
+        <input id="speedRange" type="range" min="0" max="3" step="0.01" value="1" />
+    </div>
+
+    <div id="credits">Three.js r0.152.2 — Teatro interior demo</div>
+
+    <script type="module">
+        import * as THREE from 'https://unpkg.com/three@0.152.2/build/three.module.js';
+        import { OrbitControls } from 'https://unpkg.com/three@0.152.2/examples/jsm/controls/OrbitControls.js';
+
+        // Basic renderer + scene + camera
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050505, 0.015);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 8, 20);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 3, 0);
+        controls.update();
+
+        // Lights
+        const ambient = new THREE.AmbientLight(0xffffff, 0.25);
+        scene.add(ambient);
+
+        const spot1 = new THREE.SpotLight(0xfff5e6, 1.2, 60, Math.PI / 6, 0.4, 2);
+        spot1.position.set(6, 15, 10);
+        spot1.castShadow = true;
+        spot1.shadow.mapSize.set(2048, 2048);
+        spot1.shadow.bias = -0.0005;
+        spot1.target.position.set(0, 3, 0);
+        scene.add(spot1, spot1.target);
+
+        const spot2 = new THREE.SpotLight(0xfff5e6, 1.0, 60, Math.PI / 6, 0.4, 2);
+        spot2.position.set(-6, 15, 10);
+        spot2.castShadow = true;
+        spot2.shadow.mapSize.set(2048, 2048);
+        spot2.shadow.bias = -0.0005;
+        spot2.target.position.set(0, 3, 0);
+        scene.add(spot2, spot2.target);
+
+        // Wall sconces (small point lights)
+        const sconceL = new THREE.PointLight(0xffe0b0, 0.5, 10);
+        sconceL.position.set(-9, 6, -3);
+        scene.add(sconceL);
+        const sconceR = sconceL.clone();
+        sconceR.position.x = 9;
+        scene.add(sconceR);
+
+        // Floor
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.1, roughness: 0.8 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = 0;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Stage (elevated)
+        const stageMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.2, roughness: 0.6 });
+        const stage = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 10), stageMat);
+        stage.position.set(0, 0.3, -18);
+        stage.receiveShadow = true;
+        stage.castShadow = true;
+        scene.add(stage);
+
+        // Valance (proscenium arch simple)
+        const valanceMat = new THREE.MeshStandardMaterial({ color: 0x3b1f1f, metalness: 0.1, roughness: 0.7 });
+        const valance = new THREE.Mesh(new THREE.BoxGeometry(20, 2, 0.6), valanceMat);
+        valance.position.set(0, 6, -14.7);
+        valance.castShadow = true;
+        scene.add(valance);
+
+        // Curtain: ShaderMaterial with uTime, uSpeed, uColor
+        const curtainUniforms = {
+            uTime: { value: 0 },
+            uSpeed: { value: 1.0 },
+            uColor: { value: new THREE.Color(0x7a000d) }
+        };
+
+        const curtainVS = `
+            uniform float uTime;
+            uniform float uSpeed;
+            varying vec2 vUv;
+            void main(){
+                vUv = uv;
+                vec3 pos = position;
+                float freq = 6.0;
+                // horizontal waves + vertical folds
+                float wave = sin((pos.x + uTime * uSpeed) * freq) * 0.15;
+                float fold = sin((pos.y * 3.0) + (pos.x*2.0) + uTime * uSpeed * 0.5) * 0.08;
+                pos.z += wave + fold;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            }
+        `;
+
+        const curtainFS = `
+            uniform vec3 uColor;
+            varying vec2 vUv;
+            void main(){
+                // subtle vertical gradient and faux fabric shading
+                float g = smoothstep(0.0, 1.0, vUv.y) * 0.2;
+                float shine = pow(1.0 - vUv.y, 3.0) * 0.15;
+                vec3 col = uColor * (0.6 + g) + vec3(shine);
+                gl_FragColor = vec4(col, 1.0);
+            }
+        `;
+
+        const curtainGeo = new THREE.PlaneGeometry(18, 7, 60, 20);
+        const curtainMat = new THREE.ShaderMaterial({
+            uniforms: curtainUniforms,
+            vertexShader: curtainVS,
+            fragmentShader: curtainFS,
+            side: THREE.DoubleSide
+        });
+
+        const curtain = new THREE.Mesh(curtainGeo, curtainMat);
+        curtain.position.set(0, 5.5, -14.2);
+        curtain.rotation.y = Math.PI;
+        curtain.castShadow = true;
+        curtain.receiveShadow = true;
+        scene.add(curtain);
+
+        // Backdrop behind curtain (simple dark)
+        const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 15), new THREE.MeshStandardMaterial({ color: 0x0b0b0b }));
+        backdrop.position.set(0, 5.5, -20);
+        scene.add(backdrop);
+
+        // Butacas (chairs) using InstancedMesh: 10 filas x 12 as requested
+        const rows = 10;
+        const cols = 12;
+        const seatGeo = new THREE.BoxGeometry(0.9, 0.35, 0.9);
+        const seatBackGeo = new THREE.BoxGeometry(0.9, 0.6, 0.18);
+        const seatMat = new THREE.MeshStandardMaterial({ color: 0x6b0e12, metalness: 0.1, roughness: 0.7 });
+
+        // Create a single InstancedMesh for the seat base + separate for back (two instanced meshes)
+        const totalSeats = rows * cols;
+        const seats = new THREE.InstancedMesh(seatGeo, seatMat, totalSeats);
+        const seatBacks = new THREE.InstancedMesh(seatBackGeo, seatMat, totalSeats);
+        seats.castShadow = true;
+        seats.receiveShadow = true;
+        seatBacks.castShadow = true;
+        seatBacks.receiveShadow = true;
+
+        let idx = 0;
+        const startZ = 2; // near the viewer
+        const pitch = 1.2;
+        const yawOffset = 0.06; // slight curve
+        for (let r = 0; r < rows; r++) {
+            const z = startZ + r * pitch;
+            const y = 0.25 + r * 0.02; // slight rise
+            const rowCenter = (cols - 1) / 2;
+            for (let c = 0; c < cols; c++) {
+                const x = (c - rowCenter) * 1.05 + Math.sin((r / rows) * Math.PI) * 0.3;
+                const mat = new THREE.Matrix4();
+                const q = new THREE.Quaternion();
+                // Slight rotation toward stage
+                q.setFromEuler(new THREE.Euler(-0.08 - (r * 0.005), (x * -yawOffset) / 2, 0));
+                mat.compose(new THREE.Vector3(x, y, z - 6), q, new THREE.Vector3(1,1,1));
+                seats.setMatrixAt(idx, mat);
+
+                // backrest slightly behind and up
+                const backMat = new THREE.Matrix4();
+                const backPos = new THREE.Vector3(x, y + 0.4, z - 6 - 0.35);
+                const backQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, (x * -yawOffset) / 2, 0));
+                backMat.compose(backPos, backQ, new THREE.Vector3(1,1,1));
+                seatBacks.setMatrixAt(idx, backMat);
+
+                idx++;
+            }
+        }
+        scene.add(seats);
+        scene.add(seatBacks);
+
+        // Simple decorative rails or aisles (not necessary)
+
+        // UI wiring
+        const resetBtn = document.getElementById('resetBtn');
+        const toggleLightsBtn = document.getElementById('toggleLightsBtn');
+        const speedRange = document.getElementById('speedRange');
+
+        resetBtn.addEventListener('click', () => {
+            camera.position.set(0, 8, 20);
+            controls.target.set(0, 3, 0);
+            controls.update();
+        });
+
+        let lightsOn = true;
+        toggleLightsBtn.addEventListener('click', () => {
+            lightsOn = !lightsOn;
+            spot1.intensity = lightsOn ? 1.2 : 0.0;
+            spot2.intensity = lightsOn ? 1.0 : 0.0;
+            ambient.intensity = lightsOn ? 0.25 : 0.05;
+            sconceL.intensity = lightsOn ? 0.5 : 0.0;
+            sconceR.intensity = lightsOn ? 0.5 : 0.0;
+        });
+
+        speedRange.addEventListener('input', (e) => {
+            curtainUniforms.uSpeed.value = parseFloat(e.target.value);
+        });
+
+        // Resize handling
+        window.addEventListener('resize', onWindowResize);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        }
+
+        // Animation loop
+        const clock = new THREE.Clock();
+        function animate() {
+            const dt = clock.getDelta();
+            curtainUniforms.uTime.value += dt;
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Basic pointer handling to avoid page scroll on mobile when interacting
+        renderer.domElement.style.touchAction = 'none';
+    </script>
+</body>
+</html>

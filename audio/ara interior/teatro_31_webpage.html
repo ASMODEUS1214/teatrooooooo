@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Teatro 31 de Octubre</title>
+  <!-- Fuentes: Gothic / display -->
+  <link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Nunito:wght@300;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --gold:#e6c300;
+      --deep:#0b0b0b;
+      --maroon:#3f0000;
+      --wood:#4b2e1f;
+    }
+    html,body{height:100%;margin:0;font-family:Nunito,system-ui,Arial, sans-serif;background:linear-gradient(135deg,#050507 0%, #2b0a0a 40%, #0f0f12 100%);color:#fff}
+    .container{max-width:1100px;margin:40px auto;padding:20px}
+
+    /* Header */
+    header{text-align:center;padding:30px 10px}
+    h1.title{font-family:'UnifrakturCook', serif;font-size:3.4rem;color:var(--gold);margin:0;text-shadow:0 6px 20px rgba(0,0,0,0.8)}
+    .subtitle{margin-top:8px;color:#ddd;opacity:0.9}
+
+    /* Book-style image flipper */
+    .book-wrap{width:100%;max-width:1000px;margin:28px auto;perspective:1600px}
+    .book{position:relative;height:420px;border-radius:8px;transform-style:preserve-3d}
+    .page{position:absolute;inset:0;border-radius:8px;overflow:hidden;backface-visibility:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.6);border:4px solid rgba(230,195,0,0.12)}
+    .page img{width:100%;height:100%;object-fit:cover;display:block}
+
+    /* We'll show 4 pages and animate between them with JS so it looks like turning pages */
+
+    /* History section */
+    .history{display:flex;gap:20px;align-items:flex-start;margin-top:36px}
+    .history .thumb{flex:0 0 280px}
+    .history .thumb img{width:100%;height:auto;border:4px solid var(--gold);border-radius:6px}
+    .history .text{flex:1}
+    .history h2{font-family:'UnifrakturCook',serif;color:var(--gold);margin:0 0 10px 0}
+    .history p{color:#eee;line-height:1.6}
+
+    /* Boton ver modelo 3D */
+    .actions{margin-top:18px}
+    .btn{background:linear-gradient(180deg,var(--wood),#2d1a12);border:2px solid rgba(230,195,0,0.1);color:var(--gold);padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:700}
+
+    /* Modal (ventana emergente) */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{background:linear-gradient(180deg,#0f0f10,#171010);width:92%;max-width:1000px;border-radius:10px;padding:16px;position:relative}
+    .modal .close{position:absolute;left:12px;top:12px;background:#222;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .modal .close:after{content:'✕';color:#fff;font-size:18px}
+    .modal .meta{color:#ddd;margin-left:18px}
+    .modal .modal-body{display:flex;gap:16px;align-items:flex-start}
+    .modal iframe{width:640px;height:480px;border:0;border-radius:6px}
+    .modal .side{flex:1}
+    .modal .side h3{margin-top:0;color:var(--gold);font-family:'UnifrakturCook',serif}
+    .modal .side p{color:#eee}
+    .modal .side .modal-buttons{display:flex;gap:8px;margin-top:12px}
+
+    /* Small responsive tweaks */
+    @media (max-width:880px){
+      .modal .modal-body{flex-direction:column}
+      .modal iframe{width:100%;height:360px}
+      .history{flex-direction:column}
+    }
+
+    /* Embeds area */
+    .embeds{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+    .embed-card{background:linear-gradient(180deg,#0b0606,#111);padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+    .embed-card h4{margin:0 0 8px 0;color:var(--gold);font-family:'UnifrakturCook',serif}
+    .map-wrap iframe{width:100%;height:300px;border:0;border-radius:6px}
+
+    /* Small footer */
+    footer{margin-top:40px;padding:20px 0;text-align:center;color:#ccc;font-size:0.9rem}
+
+    /* Play audio button */
+    .audio-control{margin-top:10px}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="title">Teatro 31 de Octubre</h1>
+      <div class="subtitle">Interior histórico - Llallagua</div>
+    </header>
+
+    <!-- Book-style flipper. Replace the src values with real downloaded images of the Teatro 31 de Octubre -->
+    <section class="book-wrap" aria-label="Galería en forma de libro">
+      
+      <div id="book" class="book" role="list">
+        <!-- pages will be injected by JS for better flip control -->
+      </div>
+    </section>
+
+    <!-- History and facade -->
+    <section class="history">
+      <div class="thumb">
+        <!-- Replace fachada.jpg with a real downloaded photo of the fachada -->
+        <img id="fachadaImg" src="imagenes/frente2.jpg" alt="Fachada Teatro 31 de Octubre">
+      </div>
+      <div class="text">
+        <h2>Poco de Historia</h2>
+        <p><strong>Fundación:</strong> <span id="fundacionYear">(año de fundación)</span>. El Teatro 31 de Octubre ha sido parte del patrimonio cultural de Llallagua, sirviendo como centro de actividades teatrales, reuniones cívicas y eventos comunitarios. Ha sido testigo de episodios históricos, incluyendo las tensiones sociales que rodearon la Masacre de San Juan.</p>
+
+        <div class="actions">
+          <button id="openModelBtn" class="btn">Ver modelo 3D</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Embeds: videos y mapas -->
+    <section class="embeds">
+      <div class="embed-card">
+       
+        <!-- Facebook video plugin: uses plugins/video.php with the video URL -->
+        
+        <h4>Video - Testimonio (TikTok)</h4>
+        <!-- TikTok embed - uses blockquote and script -->
+        <blockquote class="tiktok-embed" cite="https://www.tiktok.com/@yosoygabrielmorales/video/7568539447873031435" data-video-id="7568539447873031435" style="width:100%;height:100%;min-height:300px">
+          <section> <a target="_blank" title="Ver en TikTok" href="https://www.tiktok.com/@yosoygabrielmorales/video/7568539447873031435">Ver video</a> </section>
+        </blockquote>
+      </div>
+
+      <div class="embed-card map-wrap" style="grid-column:1 / -1">
+        <h4>Ubicación (Google Maps)</h4>
+        <!-- IMPORTANT: Replace the src with an actual Google Maps embed URL for Teatro 31 de Octubre in Llallagua. -->
+      <iframe
+                src="https://www.google.com/maps?q=Teatro%2031%20de%20octubre&output=embed"
+                referrerpolicy="no-referrer-when-downgrade"
+                style="border:0;height:100%;min-height:300px;"
+                    src="https://maps.app.goo.gl/Zua4kJwSHhriqkaX8"
+                    allowfullscreen
+                    loading="lazy"
+                    title="Mapa Teatro 31 de octubre"></iframe>
+      </div>
+
+      <div class="embed-card">
+        <h4>Audio de fondo ()</h4>
+        <p></p>
+        <div class="audio-control">
+          <button id="playAudio" class="btn">Reproducir audio</button>
+        </div>
+        <!-- Hidden YouTube iframe (audio only). Autoplay usually requiere interacción -->
+        
+      </div>
+
+    </section>
+
+    <footer>Diseño web - Teatro 31 de Octubre • Reemplaza las imágenes "fachada.jpg" e "imagen1.jpg...imagenN.jpg" por fotos reales descargadas del teatro.</footer>
+  </div>
+
+  <!-- Modal para mostrar modelo 3D y opciones Interior / Fundador -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal">
+      <div class="close" id="modalClose" title="Cerrar"></div>
+      <div class="modal-body">
+        <!-- 3D embed iframe (a360) -->
+        <iframe id="modelIframe" src="https://a360.co/44grdoW" title="Modelo 3D Teatro 31" allowfullscreen></iframe>
+        <div class="side">
+          <h3>Modelo 3D - Teatro 31 de Octubre</h3>
+          <p><strong>Ubicación:</strong> Llallagua, Potosí (reemplazar con dirección exacta).</p>
+          <p><strong>Altura sobre el nivel del mar:</strong> <span id="altitude">(p. ej. 4200 m)</span></p>
+          <p><strong>Tamaño del terreno/teatro:</strong> <span id="dimensions">(reemplazar dimensiones)</span></p>
+
+          <div class="modal-buttons">
+            <button id="interiorBtn" class="btn">Interior</button>
+            <button id="founderBtn" class="btn">Fundador / Creador</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal secundario para fundador -->
+  <div id="modalFounderBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal">
+      <div class="close" id="founderClose" title="Cerrar"></div>
+      <div class="modal-body">
+        <iframe id="founderIframe" src="https://a360.co/3M9H7LF" title="Simón Patiño - Modelado" allowfullscreen></iframe>
+        <div class="side">
+          <h3>Simón Patiño</h3>
+          <p><strong>Quién fue:</strong> Simón Patiño, conocido como el 'Zar del Estaño', fue un industrial y filántropo boliviano del siglo XIX-XX. (Reemplazar con biografía ampliada si se desea).</p>
+          <p><strong>Edad al fallecer:</strong> <span id="patiñoAge">(reemplazar con la edad)</span></p>
+          <p><strong>Motivo de la financiación/creación:</strong> <span id="patiñoReason">(explicar relación con el teatro)</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: flipper, modals, embeds, audio control -->
+  <script>
+    /***************** Book flipper *****************/
+    const book = document.getElementById('book');
+    // Add your images here. The user requested the assistant to download images; since the page is static, replace these srcs with downloaded files: imagen1.jpg, imagen2.jpg, imagen3.jpg...
+    const images = ['imagenes/frente 1.jpg','imagenes/frente2.jpg','imagenes/izquierda.jpg','imagenes/derecha.jpg','imagenes/atras.jpg'];
+
+    // create pages
+    images.forEach((src, idx)=>{
+      const page = document.createElement('div');
+      page.className='page';
+      page.setAttribute('role','listitem');
+      page.style.zIndex = images.length - idx;
+      const img = document.createElement('img');
+      img.src = src; img.alt = 'Teatro 31 - foto ' + (idx+1);
+      page.appendChild(img);
+      book.appendChild(page);
+    });
+
+    // Simple page-turn effect: cycle opacity and rotateY to simulate a turn
+    let current = 0;
+    function turnNext(){
+      const pages = document.querySelectorAll('.book .page');
+      pages.forEach((p,i)=>{p.style.transition='transform 1s ease, opacity 1s ease';
+        if(i===current){ p.style.transform='rotateY(0deg)'; p.style.opacity='1'}
+        else if(i<current){ p.style.transform='rotateY(-180deg)'; p.style.opacity='0'}
+        else { p.style.transform='rotateY(0deg)'; p.style.opacity='1'}
+      })
+      current = (current+1)%pages.length;
+    }
+    // Start auto-turn every 3.5s
+    setInterval(turnNext,3500);
+    // Initialize
+    turnNext();
+
+    /***************** Modals and 3D model logic *****************/
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalClose = document.getElementById('modalClose');
+    const openModelBtn = document.getElementById('openModelBtn');
+    const modelIframe = document.getElementById('modelIframe');
+    const interiorBtn = document.getElementById('interiorBtn');
+    const founderBtn = document.getElementById('founderBtn');
+
+    openModelBtn.addEventListener('click', ()=>{ modalBackdrop.style.display='flex'; modalBackdrop.setAttribute('aria-hidden','false') });
+    modalClose.addEventListener('click', ()=>{ modalBackdrop.style.display='none'; modalBackdrop.setAttribute('aria-hidden','true') });
+    modalBackdrop.addEventListener('click',(e)=>{ if(e.target===modalBackdrop) modalBackdrop.style.display='none' });
+
+    // Founder modal
+    const founderBackdrop = document.getElementById('modalFounderBackdrop');
+    const founderClose = document.getElementById('founderClose');
+    founderBtn.addEventListener('click', ()=>{ founderBackdrop.style.display='flex'; founderBackdrop.setAttribute('aria-hidden','false') });
+    founderClose.addEventListener('click', ()=>{ founderBackdrop.style.display='none'; founderBackdrop.setAttribute('aria-hidden','true') });
+    founderBackdrop.addEventListener('click',(e)=>{ if(e.target===founderBackdrop) founderBackdrop.style.display='none' });
+
+    // Interior button: as requested, it should call a class you'll make later - for now we only add a visual placeholder and do NOT call anything.
+    interiorBtn.addEventListener('click', ()=>{ alert('Botón INTERIOR: aún no enlazado. Aquí llamarás la clase/función que crearás más tarde.'); });
+
+    /***************** Audio / YouTube control *****************/
+    const playAudio = document.getElementById('playAudio');
+    const ytAudio = document.getElementById('ytAudio');
+    let ytPlayerWindow = null;
+    playAudio.addEventListener('click', ()=>{
+      // Open hidden iframe and try to autoplay - browsers normally block autoplay with sound, so user interaction (this click) helps.
+      // We simply create a visible small player if autoplay fails.
+      if(ytAudio.style.display==='none'){
+        ytAudio.style.display='block'; ytAudio.width='560'; ytAudio.height='315';
+        // Change button text
+        playAudio.textContent='Reproduciendo (si el navegador lo permite)';
+      }
+    });
+
+    /***************** TikTok embed script (load async) *****************/
+    (function(){
+      var s = document.createElement('script');
+      s.src = 'https://www.tiktok.com/embed.js';
+      s.async = true; document.body.appendChild(s);
+    })();
+
+    /***************** Small notes: Replace placeholders *****************/
+    /* Important:
+       - Replace imagen1.jpg...imagenN.jpg and fachada.jpg with images you download of Teatro 31 de Octubre.
+       - Replace the Google Maps iframe src with the proper Google Maps Embed URL for the theater.
+       - The Autodesk A360 links are embedded via iframe but some hosts block embedding; if the iframe doesn't load, open the link in a new tab instead.
+       - Facebook/TikTok embeds may require the hosting page to be served over HTTPS and may need SDKs—test on a hosted environment.
+    */
+  </script>
+</body>
+</html>
